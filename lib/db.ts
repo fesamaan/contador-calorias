@@ -11,7 +11,11 @@ async function connect(): Promise<Query> {
   if (url) {
     const { default: postgres } = await import("postgres");
     // O pooler do Supabase em modo transação não aceita prepared statements.
-    const sql = postgres(url, { prepare: false, max: 3, idle_timeout: 20 });
+    const local = ["localhost", "127.0.0.1"].includes(new URL(url).hostname);
+    const sql = postgres(url, {
+      prepare: false, max: 3, idle_timeout: 20, ssl: local ? false : "require",
+      ...(process.env.DATABASE_PASSWORD ? { password: process.env.DATABASE_PASSWORD } : {}),
+    });
     return async <T>(text: string, params: unknown[] = []) =>
       [...(await sql.unsafe(text, params as never[]))] as T[];
   }
@@ -24,6 +28,7 @@ async function connect(): Promise<Query> {
   const pg = new PGlite(dir);
   const migrations = path.join(process.cwd(), "supabase/migrations");
   for (const file of (await readdir(migrations)).sort()) await pg.exec(await readFile(path.join(migrations, file), "utf8"));
+  await pg.exec("set search_path = calorias");
   return async <T>(text: string, params: unknown[] = []) => (await pg.query<T>(text, params)).rows;
 }
 

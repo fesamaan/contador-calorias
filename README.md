@@ -19,12 +19,14 @@ Sem `DATABASE_URL`, o desenvolvimento usa um Postgres embutido em `.data/`. A vo
 - **Voz:** o Chrome transcreve, a API do Claude separa os registros (`lib/interpret.ts`) e o app confere limites e calcula os macros pelo catálogo (`lib/convert.ts`). A IA só estima macros de alimentos fora do catálogo.
 - **Registros:** tudo fica em `entries`, em lotes. Desfazer apaga o lote.
 - **Déficit:** basal (Mifflin-St Jeor) × 1,2 + treino − ingerido. O treino estimado desconta o que o fator 1,2 já conta.
-- **Acesso:** uma senha única (`APP_PASSWORD`). O banco só é acessado pelo servidor, e o RLS sem políticas fecha a API pública do Supabase.
+- **Acesso:** uma senha única (`APP_PASSWORD`). O banco só é acessado pelo servidor, com um usuário restrito ao esquema `calorias`.
 
 ## Publicar
 
-1. Aplicar `supabase/migrations/` no projeto do Supabase.
-2. Na Vercel, definir `APP_PASSWORD`, `DATABASE_URL` (Transaction pooler) e `ANTHROPIC_API_KEY`.
+O banco é um projeto Supabase compartilhado com outros apps. Este usa só o esquema `calorias` e o usuário `calorias_app`, que não acessa os demais. Não é preciso expor o esquema na Data API.
+
+1. No SQL Editor do Supabase, rodar os arquivos de `supabase/migrations/` e depois `supabase/senha.sql`, que gera e mostra a senha do usuário.
+2. Na Vercel, definir `APP_PASSWORD`, `DATABASE_URL`, `DATABASE_PASSWORD` e `ANTHROPIC_API_KEY`.
 
 ## Testes
 
