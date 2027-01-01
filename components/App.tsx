@@ -6,6 +6,7 @@ import { SLOT_LABEL } from "@/lib/types";
 import { api, dec, hours, int, liters } from "./api";
 import Body from "./Body";
 import ConfirmDelete from "./ConfirmDelete";
+import DayMeals from "./DayMeals";
 import { describe } from "./describe";
 import MealEditor from "./MealEditor";
 import Meals from "./Meals";
@@ -29,10 +30,6 @@ function Meter({ label, value, goal, unit }: { label: string; value: number; goa
   );
 }
 
-const slotNow = () => {
-  const d = new Date(), t = d.getHours() + d.getMinutes() / 60;
-  return t < 10.5 ? "cafe" : t < 15 ? "almoco" : t < 18.5 ? "tarde" : "jantar";
-};
 const dayLabel = (day: string, today: string) =>
   day === today ? "Hoje" : day === addDays(today, -1) ? "Ontem"
     : new Date(`${day}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" });
@@ -83,6 +80,7 @@ export default function App({ startListening }: { startListening: boolean }) {
     saved(message, r.batch);
   });
   const go = (n: number) => { const d = addDays(shown, n); setDay(d >= today ? null : d); };
+  const others = state.entries.filter((e) => e.kind !== "refeicao");
   const left = p.goal_kcal - s.eaten.kcal;
 
   return (
@@ -105,7 +103,9 @@ export default function App({ startListening }: { startListening: boolean }) {
         </div>
       </section>
 
-      <Meals key={shown} state={state} current={slotNow()} onSave={(t: Template, items: ItemRef[]) => post({ kind: "refeicao", slot: t.slot, items }, `${SLOT_LABEL[t.slot]} registrado`)} />
+      <DayMeals entries={state.entries} onOpen={setEditing} />
+
+      <Meals key={shown} state={state} onSave={(t: Template, items: ItemRef[]) => post({ kind: "refeicao", slot: t.slot, items }, `${SLOT_LABEL[t.slot]} registrado`)} />
 
       <section className="tiles">
         <div className="card tile"><button className="line" onClick={() => setQuick("agua")}><small>Água</small><strong>{liters(s.waterMl)}</strong><small>meta {liters(p.goal_water_ml)}</small></button>
@@ -126,15 +126,14 @@ export default function App({ startListening }: { startListening: boolean }) {
       )}
 
       <section>
-        <h2>Registros</h2>
-        {state.entries.length === 0 && <p className="muted">Nada registrado neste dia.</p>}
+        <h2>Outros registros</h2>
+        {others.length === 0 && <p className="muted">Água, treino, sono e medidas aparecem aqui.</p>}
         <ul className="list">
-          {state.entries.map((e) => {
+          {others.map((e) => {
             const d = describe(e);
-            const body = <><div className="row between"><strong>{d.title}</strong><span>{d.value}</span></div>{d.detail && <small>{d.detail}</small>}</>;
             return <li key={e.id} className="row">
-              {e.kind === "refeicao" ? <button className="line grow" onClick={() => setEditing(e)}>{body}</button> : <div className="grow">{body}</div>}
-              {e.kind !== "refeicao" && <button className="ghost" aria-label={`Apagar ${d.title}`} onClick={() => setDeleting(e)}>✕</button>}
+              <div className="grow"><div className="row between"><strong>{d.title}</strong><span>{d.value}</span></div>{d.detail && <small>{d.detail}</small>}</div>
+              <button className="ghost" aria-label={`Apagar ${d.title}`} onClick={() => setDeleting(e)}>✕</button>
             </li>;
           })}
         </ul>

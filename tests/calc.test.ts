@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageOn, applyOptions, average7, bodyTrend, bmr, itemFromFood, scaleItem, suggestGoals, summarize, sumMacros, workoutKcal } from "@/lib/calc";
+import { ageOn, applyOptions, average7, bodyTrend, groupMeals, bmr, itemFromFood, scaleItem, suggestGoals, summarize, sumMacros, workoutKcal } from "@/lib/calc";
 import { addDays, today } from "@/lib/dates";
 import { FOODS, TEMPLATES } from "@/lib/seed";
 import type { Entry, Profile } from "@/lib/types";
@@ -86,4 +86,17 @@ describe("média de 7 dias", () => {
     const e = [entry({ kind: "peso", data: { kg: 80 } }), entry({ kind: "gordura", data: { measure: "gordura", value: 25 } }), entry({ kind: "gordura", data: { measure: "visceral", value: 9 } })];
     expect(bodyTrend("2026-03-10", e, {})).toMatchObject({ fatKg: 20, leanKg: 60, fat: { value: 25 } });
   });
+});
+
+describe("refeições do dia", () => {
+  const egg = FOODS.find((f) => f.id === "ovo-mexido")!, coffee = FOODS.find((f) => f.id === "cafe-preto")!;
+  const meal = (slot: "cafe" | "jantar" | "extra", ...items: ReturnType<typeof itemFromFood>[]) => entry({ kind: "refeicao", data: { slot, items } });
+  it("agrupa por refeição e marca só o que se repete em registros da mesma refeição", () => {
+    const g = groupMeals([meal("cafe", itemFromFood(egg, 2), itemFromFood(coffee, 200)), meal("cafe", itemFromFood(egg, 1)), meal("jantar", itemFromFood(egg, 1))]);
+    expect(g.map((x) => x.slot)).toEqual(["cafe", "almoco", "tarde", "jantar"]);
+    expect(g[0].items.map((x) => x.records)).toEqual([2, 1, 2]);
+    expect(g[0].total.kcal).toBe(sumMacros([itemFromFood(egg, 3), itemFromFood(coffee, 200)]).kcal);
+    expect(g[3].items[0].records).toBe(1);
+  });
+  it("mostra Extra só quando há algo", () => expect(groupMeals([meal("extra", itemFromFood(egg, 1))])).toHaveLength(5));
 });

@@ -132,3 +132,18 @@ export function bodyTrend(day: string, recent: Entry[], latest: BodyTrend["lates
   const fatKg = weight && fat ? round1((weight.value * fat.value) / 100) : null;
   return { weight, fat, fatKg, leanKg: weight && fatKg != null ? round1(weight.value - fatKg) : null, latest };
 }
+
+export type MealEntry = Extract<Entry, { kind: "refeicao" }>;
+const SLOTS = ["cafe", "almoco", "tarde", "jantar", "extra"] as const;
+
+/** Tudo que entrou em cada refeição. "records" diz em quantos registros da mesma refeição o alimento aparece. */
+export function groupMeals(entries: Entry[]) {
+  const key = (i: MealItem) => i.food_id ?? i.name.trim().toLowerCase();
+  return SLOTS.map((slot) => {
+    const meals = entries.filter((e): e is MealEntry => e.kind === "refeicao" && e.data.slot === slot);
+    const items = meals.flatMap((entry) => entry.data.items.map((item) => ({
+      entry, item, records: meals.filter((m) => m.data.items.some((x) => key(x) === key(item))).length,
+    })));
+    return { slot, items, total: sumMacros(items.map((x) => x.item)) };
+  }).filter((g) => g.slot !== "extra" || g.items.length);
+}
