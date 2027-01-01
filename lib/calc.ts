@@ -1,4 +1,5 @@
-import type { DaySummary, Entry, Food, Intensity, ItemRef, Macros, MealItem, MealOption, Profile } from "./types";
+import { addDays } from "./dates";
+import type { Average, BodyTrend, DaySummary, Entry, Food, Intensity, ItemRef, Macros, MealItem, MealOption, Profile } from "./types";
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 export const ZERO: Macros = { kcal: 0, protein: 0, carbs: 0, fat: 0 };
@@ -95,7 +96,7 @@ export function summarize(
     if (e.kind === "refeicao") eaten.push(...e.data.items);
     else if (e.kind === "agua") s.waterMl = e.data.mode === "total" ? e.data.ml : s.waterMl + e.data.ml;
     else if (e.kind === "sono") s.sleepHours = e.data.hours;
-    else if (e.kind === "gordura") s.bodyFatPct = e.data.pct;
+    else if (e.kind === "gordura") { if (e.data.measure === "gordura") s.bodyFatPct = e.data.value; }
     else if (e.kind === "treino") {
       if (e.data.kcal == null) s.workoutMissingKcal = true; else s.workoutKcal += e.data.kcal;
     }
@@ -107,4 +108,27 @@ export function summarize(
     s.deficit = s.restBurn + s.workoutKcal - s.eaten.kcal;
   }
   return s;
+}
+
+const MIN_DAYS = 3;
+
+/** Média dos 7 dias até "day", usando a última medição de cada dia. A variação exige 3 medições em cada semana. */
+export function average7(points: { day: string; value: number }[], day: string): Average | null {
+  const byDay = new Map(points.map((p) => [p.day, p.value]));
+  const week = (end: string) => Array.from({ length: 7 }, (_, i) => byDay.get(addDays(end, -i))).filter((v) => v !== undefined);
+  const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
+  const now = week(day), before = week(addDays(day, -7));
+  if (!now.length) return null;
+  return {
+    value: round1(mean(now)), days: now.length,
+    change: now.length >= MIN_DAYS && before.length >= MIN_DAYS ? round1(mean(now) - mean(before)) : null,
+  };
+}
+
+/** "recent" traz peso e gordura dos últimos 14 dias, em ordem de registro. */
+export function bodyTrend(day: string, recent: Entry[], latest: BodyTrend["latest"]): BodyTrend {
+  const weight = average7(recent.flatMap((e) => (e.kind === "peso" ? [{ day: e.day, value: e.data.kg }] : [])), day);
+  const fat = average7(recent.flatMap((e) => (e.kind === "gordura" && e.data.measure === "gordura" ? [{ day: e.day, value: e.data.value }] : [])), day);
+  const fatKg = weight && fat ? round1((weight.value * fat.value) / 100) : null;
+  return { weight, fat, fatKg, leanKg: weight && fatKg != null ? round1(weight.value - fatKg) : null, latest };
 }

@@ -21,7 +21,7 @@ export const Interpretation = z.object({
     })),
   })),
   water: z.array(z.object({ day_offset, ml: z.number(), mode: z.enum(["soma", "total"]) })),
-  measures: z.array(z.object({ day_offset, kind: z.enum(["peso_kg", "gordura_pct", "sono_horas"]), value: z.number() })),
+  measures: z.array(z.object({ day_offset, kind: z.enum(["peso_kg", "gordura_pct", "musculo_esqueletico_pct", "gordura_visceral", "cintura_cm", "sono_horas"]), value: z.number() })),
   workouts: z.array(z.object({
     day_offset,
     activity: z.enum(Object.keys(ACTIVITIES) as [string, ...string[]]),
@@ -52,7 +52,7 @@ Refeições
 
 Água: "soma" quando a pessoa bebeu mais um tanto; "total" quando informa o total do dia ("hoje tomei 3 litros no total"). Um copo = 250 ml, uma garrafinha = 500 ml. Café e outras bebidas não contam como água.
 
-Medidas: peso em kg, gordura corporal em %, sono em horas decimais ("sete e meia" = 7.5; das 23h às 6h30 = 7.5). O sono da noite anterior pertence ao dia em que a pessoa acordou: day_offset 0.
+Medidas: peso em kg, gordura corporal em %, músculo esquelético em %, gordura visceral em nível (sem unidade), cintura em cm, sono em horas decimais ("sete e meia" = 7.5; das 23h às 6h30 = 7.5). O sono da noite anterior pertence ao dia em que a pessoa acordou: day_offset 0. "Gordura" sozinha é a corporal; "visceral" é a visceral. Outros números da balança (IMC, água, massa óssea, taxa muscular total) não são registrados.
 
 Treinos: um registro por atividade. Exercícios de força do mesmo treino vão juntos em um registro "musculacao", listados em exercises. minutes e kcal ficam null se não foram ditos; não os invente.
 

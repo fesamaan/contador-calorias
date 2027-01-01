@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { ZodError, z } from "zod";
 import { type Query, db } from "./db";
 import { getProfile } from "./repo";
-import type { Profile } from "./types";
+import { BODY, type Profile } from "./types";
 
 export class HttpError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -54,11 +54,14 @@ export const FoodInput = z.object({
   base: num(0.1, 1000), kcal: num(0, 5000), protein: num(0, 1000), carbs: num(0, 1000), fat: num(0, 1000),
 });
 
+const body = (k: keyof typeof BODY) => num(BODY[k].min, BODY[k].max).nullable();
+
 export const ManualEntry = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("refeicao"), day: Day, slot: SlotSchema, items: Items }),
   z.object({ kind: z.literal("agua"), day: Day, ml: num(1, 10_000) }),
   z.object({ kind: z.literal("sono"), day: Day, hours: num(0, 24) }),
-  z.object({ kind: z.literal("peso"), day: Day, kg: num(30, 300), pct: num(3, 70).nullable() }),
+  z.object({ kind: z.literal("peso"), day: Day, kg: num(30, 300).nullable(),
+    body: z.object({ gordura: body("gordura"), musculo: body("musculo"), visceral: body("visceral"), cintura: body("cintura") }) }),
   z.object({
     kind: z.literal("treino"), day: Day, activity: z.string(), intensity: z.enum(["leve", "moderada", "intensa"]),
     minutes: num(1, 600), kcal: num(1, 5000).nullable(),

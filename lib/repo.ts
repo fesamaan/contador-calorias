@@ -1,7 +1,8 @@
 import type { Query } from "./db";
-import { summarize } from "./calc";
+import { bodyTrend, summarize } from "./calc";
+import { addDays } from "./dates";
 import { FOODS, TEMPLATES } from "./seed";
-import type { DayState, Entry, Food, NewEntry, Profile, Template } from "./types";
+import type { BodyMeasure, DayState, Entry, Food, NewEntry, Profile, Template } from "./types";
 
 // JSON entra sempre como texto e é convertido no banco, para os dois drivers agirem igual.
 const PROFILE_COLS = `id, name, sex, birth_date::text as birth_date, height_cm,
@@ -92,10 +93,20 @@ export async function weightOn(q: Query, profileId: string, day: string): Promis
 }
 
 export async function getDay(q: Query, profile: Profile, day: string, today: string): Promise<DayState> {
-  const [foods, templates, entries, weight] = await Promise.all([
+  const [foods, templates, entries, weight, recent, latest] = await Promise.all([
     listFoods(q), listTemplates(q, profile.id),
     q<Entry>(`select ${ENTRY_COLS} from entries where profile_id=$1::text::uuid and day=$2::text::date order by seq`, [profile.id, day]),
     weightOn(q, profile.id, day),
+    q<Entry>(
+      `select ${ENTRY_COLS} from entries where profile_id=$1::text::uuid and kind in ('peso', 'gordura')
+       and day between $2::text::date and $3::text::date order by seq`, [profile.id, addDays(day, -13), day]),
+    q<{ measure: BodyMeasure; value: number; day: string }>(
+      `select distinct on (data->>'measure') data->>'measure' as measure, (data->>'value')::double precision as value, day::text as day
+       from entries where profile_id=$1::text::uuid and kind='gordura' and day <= $2::text::date
+       order by data->>'measure', entries.day desc, seq desc`, [profile.id, day]),
   ]);
-  return { today, day, profile, foods, templates, entries, summary: summarize(profile, day, entries, weight) };
+  return {
+    today, day, profile, foods, templates, entries, summary: summarize(profile, day, entries, weight),
+    body: bodyTrend(day, recent, Object.fromEntries(latest.map((m) => [m.measure, { value: m.value, day: m.day }]))),
+  };
 }

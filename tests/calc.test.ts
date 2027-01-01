@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageOn, applyOptions, bmr, itemFromFood, scaleItem, suggestGoals, summarize, sumMacros, workoutKcal } from "@/lib/calc";
+import { ageOn, applyOptions, average7, bodyTrend, bmr, itemFromFood, scaleItem, suggestGoals, summarize, sumMacros, workoutKcal } from "@/lib/calc";
 import { addDays, today } from "@/lib/dates";
 import { FOODS, TEMPLATES } from "@/lib/seed";
 import type { Entry, Profile } from "@/lib/types";
@@ -69,4 +69,21 @@ describe("cadastro inicial", () => {
 it("o dia vira no fuso do Brasil", () => {
   expect(today(new Date("2026-03-02T02:30:00Z"))).toBe("2026-03-01");
   expect(addDays("2026-03-01", -1)).toBe("2026-02-28");
+});
+
+describe("média de 7 dias", () => {
+  const on = (d: number, value: number) => ({ day: `2026-03-${String(d).padStart(2, "0")}`, value });
+  it("usa a última medição do dia e ignora dias sem medição e fora da janela", () => {
+    expect(average7([on(3, 200), on(4, 82), on(10, 90), on(10, 80)], "2026-03-10")).toEqual({ value: 81, days: 2, change: null });
+  });
+  it("compara com a semana anterior só com 3 medições em cada", () => {
+    const now = [on(8, 80), on(9, 81), on(10, 79)];
+    expect(average7([...now, on(1, 82), on(2, 81)], "2026-03-10")?.change).toBeNull();
+    expect(average7([...now, on(1, 82), on(2, 81), on(3, 80)], "2026-03-10")?.change).toBe(-1);
+    expect(average7([], "2026-03-10")).toBeNull();
+  });
+  it("separa massa gorda e massa magra", () => {
+    const e = [entry({ kind: "peso", data: { kg: 80 } }), entry({ kind: "gordura", data: { measure: "gordura", value: 25 } }), entry({ kind: "gordura", data: { measure: "visceral", value: 9 } })];
+    expect(bodyTrend("2026-03-10", e, {})).toMatchObject({ fatKg: 20, leanKg: 60, fat: { value: 25 } });
+  });
 });

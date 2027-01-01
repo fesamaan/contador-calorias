@@ -26,8 +26,21 @@ export type EntryData = {
     kcal: number | null; kcal_source: "informado" | "estimado" | null; exercises: Exercise[];
   };
   peso: { kg: number };
-  gordura: { pct: number };
+  /** Composição corporal em geral; "gordura" é o nome do tipo no banco. */
+  gordura: { measure: BodyMeasure; value: number };
   sono: { hours: number };
+};
+export type BodyMeasure = "gordura" | "musculo" | "visceral" | "cintura";
+export const BODY: Record<BodyMeasure, { label: string; unit: string; min: number; max: number }> = {
+  gordura: { label: "Gordura corporal", unit: "%", min: 3, max: 70 },
+  musculo: { label: "Músculo esquelético", unit: "%", min: 10, max: 65 },
+  visceral: { label: "Gordura visceral", unit: "", min: 1, max: 60 },
+  cintura: { label: "Cintura", unit: " cm", min: 40, max: 200 },
+};
+export type Average = { value: number; days: number; change: number | null };
+export type BodyTrend = {
+  weight: Average | null; fat: Average | null; fatKg: number | null; leanKg: number | null;
+  latest: Partial<Record<BodyMeasure, { value: number; day: string }>>;
 };
 export type Intensity = "leve" | "moderada" | "intensa";
 export type Kind = keyof EntryData;
@@ -42,7 +55,7 @@ export type DaySummary = {
 };
 export type DayState = {
   today: string; day: string; profile: Profile; foods: Food[]; templates: Template[];
-  entries: Entry[]; summary: DaySummary;
+  entries: Entry[]; summary: DaySummary; body: BodyTrend;
 };
 
 export const SLOT_LABEL: Record<Slot, string> = {

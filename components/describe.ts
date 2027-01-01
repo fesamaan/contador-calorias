@@ -1,5 +1,5 @@
 import { sumMacros } from "@/lib/calc";
-import { type NewEntry, SLOT_LABEL } from "@/lib/types";
+import { BODY, type NewEntry, SLOT_LABEL } from "@/lib/types";
 import { amountText, dec, hours, int, liters } from "./api";
 
 export function describe(e: NewEntry): { title: string; value: string; detail: string } {
@@ -13,7 +13,7 @@ export function describe(e: NewEntry): { title: string; value: string; detail: s
     }
     case "agua": return { title: "Água", value: liters(e.data.ml), detail: e.data.mode === "total" ? "total do dia" : "" };
     case "peso": return { title: "Peso", value: `${dec(e.data.kg)} kg`, detail: "" };
-    case "gordura": return { title: "Gordura corporal", value: `${dec(e.data.pct)}%`, detail: "" };
+    case "gordura": return { title: BODY[e.data.measure].label, value: `${dec(e.data.value)}${BODY[e.data.measure].unit}`, detail: "" };
     case "sono": return { title: "Sono", value: hours(e.data.hours), detail: "" };
     case "treino": {
       const d = e.data;

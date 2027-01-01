@@ -22,9 +22,10 @@ it("item desconhecido sem estimativa, ou com a unidade errada, é avisado", () =
 it("medidas implausíveis ficam de fora", () => {
   const { entries, skipped } = run({ measures: [
     { day_offset: 0, kind: "peso_kg", value: 985 }, { day_offset: 0, kind: "gordura_pct", value: 25 }, { day_offset: 1, kind: "sono_horas", value: 8 },
+    { day_offset: 0, kind: "gordura_visceral", value: 9 }, { day_offset: 0, kind: "musculo_esqueletico_pct", value: 69.1 },
   ] });
-  expect(entries).toMatchObject([{ kind: "gordura", data: { pct: 25 } }]);
-  expect(skipped).toEqual(["peso 985", "sono 8"]);
+  expect(entries).toMatchObject([{ kind: "gordura", data: { measure: "gordura", value: 25 } }, { kind: "gordura", data: { measure: "visceral", value: 9 } }]);
+  expect(skipped).toEqual(["peso 985", "sono 8", "músculo esquelético 69.1"]);
 });
 it("treino: caloria dita vale; senão estima com o peso dito na mesma frase", () => {
   const w = { day_offset: 0, activity: "caminhada", label: "Esteira", intensity: "moderada" as const, exercises: [] };

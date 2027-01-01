@@ -1,9 +1,11 @@
 import { itemFromFood, workoutKcal } from "./calc";
 import { addDays } from "./dates";
 import type { Interpretation } from "./interpret";
-import type { Food, MealItem, NewEntry } from "./types";
+import { BODY, type BodyMeasure, type Food, type MealItem, type NewEntry } from "./types";
 
-const LIMITS = { peso_kg: [30, 300], gordura_pct: [3, 70], sono_horas: [0, 24] } as const;
+const MEASURES: Record<string, BodyMeasure> = {
+  gordura_pct: "gordura", musculo_esqueletico_pct: "musculo", gordura_visceral: "visceral", cintura_cm: "cintura",
+};
 const within = (n: number, min: number, max: number) => Number.isFinite(n) && n >= min && n <= max;
 
 /** Confere o que a IA devolveu e calcula os macros pelo catálogo. O que for implausível fica de fora e é avisado. */
@@ -15,12 +17,13 @@ export function toEntries(r: Interpretation, foods: Food[], today: string, weigh
 
   for (const m of r.measures) {
     const day = dayOf(m.day_offset);
-    const label = { peso_kg: "peso", gordura_pct: "gordura", sono_horas: "sono" }[m.kind];
-    if (!day || !within(m.value, LIMITS[m.kind][0], LIMITS[m.kind][1])) { skipped.push(`${label} ${m.value}`); continue; }
+    const body = MEASURES[m.kind];
+    const [label, min, max] = body ? [BODY[body].label.toLowerCase(), BODY[body].min, BODY[body].max] : m.kind === "peso_kg" ? ["peso", 30, 300] : ["sono", 0, 24];
+    if (!day || !within(m.value, min, max)) { skipped.push(`${label} ${m.value}`); continue; }
     if (m.kind === "peso_kg") {
       entries.push({ kind: "peso", day, data: { kg: m.value } });
       if (day === today) weightKg = m.value;
-    } else if (m.kind === "gordura_pct") entries.push({ kind: "gordura", day, data: { pct: m.value } });
+    } else if (body) entries.push({ kind: "gordura", day, data: { measure: body, value: m.value } });
     else entries.push({ kind: "sono", day, data: { hours: m.value } });
   }
 

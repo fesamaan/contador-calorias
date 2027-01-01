@@ -52,3 +52,9 @@ it("lote inválido não grava nada", async () => {
   await expect(repo.addEntries(q, p.id, [{ kind: "sono", day: D, data: { hours: 7 } }, { kind: "x" as "sono", day: D, data: { hours: 7 } }], null)).rejects.toThrow();
   expect((await repo.getDay(q, p, D, D)).entries).toEqual([]);
 });
+it("medidas do corpo: média da janela e último valor de cada uma", async () => {
+  const m = (day: string, measure: "gordura" | "visceral", value: number) => ({ kind: "gordura" as const, day, data: { measure, value } });
+  await repo.addEntries(q, p.id, [m("2026-05-01", "visceral", 11), m("2026-05-20", "gordura", 24), m("2026-05-20", "visceral", 9), { kind: "peso", day: "2026-05-20", data: { kg: 80 } }, m("2026-05-25", "visceral", 8)], null);
+  const { body } = await repo.getDay(q, p, "2026-05-21", "2026-05-25");
+  expect(body).toMatchObject({ weight: { value: 80, days: 1 }, fat: { value: 24 }, leanKg: 60.8, latest: { visceral: { value: 9, day: "2026-05-20" } } });
+});

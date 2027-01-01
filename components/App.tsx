@@ -4,6 +4,7 @@ import { addDays } from "@/lib/dates";
 import type { DayState, Entry, ItemRef, Template } from "@/lib/types";
 import { SLOT_LABEL } from "@/lib/types";
 import { api, dec, hours, int, liters } from "./api";
+import Body from "./Body";
 import { describe } from "./describe";
 import MealEditor from "./MealEditor";
 import Meals from "./Meals";
@@ -112,6 +113,8 @@ export default function App({ startListening }: { startListening: boolean }) {
         <button className="card tile" onClick={() => setQuick("peso")}><small>Peso</small><strong>{s.weightKg == null ? "—" : `${dec(s.weightKg)} kg`}</strong>
           <small>{[s.weightIsToday ? "medido no dia" : "último registro", s.bodyFatPct != null ? `${dec(s.bodyFatPct)}% gordura` : ""].filter(Boolean).join(" · ")}</small></button>
       </section>
+
+      <Body body={state.body} />
 
       {s.deficit != null && (
         <section className="card stack">
