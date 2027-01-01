@@ -19,7 +19,7 @@ Sem `DATABASE_URL`, o desenvolvimento usa um Postgres embutido em `.data/`. A vo
 - **Voz:** o Chrome transcreve, a API do Claude separa os registros (`lib/interpret.ts`) e o app confere limites e calcula os macros pelo catálogo (`lib/convert.ts`). A IA só estima macros de alimentos fora do catálogo.
 - **Registros:** tudo fica em `entries`, em lotes. Desfazer apaga o lote.
 - **Déficit:** basal (Mifflin-St Jeor) × 1,2 + treino − ingerido. O treino estimado desconta o que o fator 1,2 já conta.
-- **Acesso:** uma senha única (`APP_PASSWORD`). O banco só é acessado pelo servidor, com um usuário restrito ao esquema `calorias`.
+- **Acesso:** uma senha única (`APP_PASSWORD`). Depois de 5 erros do mesmo IP, o login bloqueia por 10 minutos (contagem na memória do servidor). O banco só é acessado pelo servidor, com um usuário restrito ao esquema `calorias`.
 
 ## Publicar
 
