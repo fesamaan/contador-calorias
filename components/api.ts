@@ -1,6 +1,6 @@
 export async function api<T = { ok: true }>(path: string, method = "GET", body?: unknown): Promise<T> {
   const res = await fetch(path, {
-    method, cache: "no-store",
+    method, cache: "no-store", signal: AbortSignal.timeout(path === "/api/voz" ? 65_000 : 25_000),
     ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }),
   }).catch(() => { throw new Error("Sem conexão. Tente de novo."); });
   if (res.status === 401) location.href = "/entrar";
