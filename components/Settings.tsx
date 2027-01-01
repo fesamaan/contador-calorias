@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { suggestGoals } from "@/lib/calc";
 import type { DayState, Food, Profile } from "@/lib/types";
+import { readTheme, saveTheme, THEMES } from "@/lib/theme";
 import { api, dec, parseNum } from "./api";
 import Sheet from "./Sheet";
 
@@ -86,6 +87,7 @@ function FoodForm({ food, onSaved }: { food: Food | null; onSaved: () => void })
 export default function Settings({ state, onClose, onChanged }: { state: DayState; onClose: () => void; onChanged: (message: string) => void }) {
   const [tab, setTab] = useState<"perfil" | "alimentos">("perfil");
   const [food, setFood] = useState<Food | "novo" | null>(null);
+  const [theme, setTheme] = useState(readTheme);
   return (
     <Sheet title={food ? (food === "novo" ? "Novo alimento" : "Editar alimento") : "Ajustes"} onClose={food ? () => setFood(null) : onClose}>
       {food ? <FoodForm food={food === "novo" ? null : food} onSaved={() => { setFood(null); onChanged("Alimento salvo"); }} /> : <>
@@ -94,7 +96,10 @@ export default function Settings({ state, onClose, onChanged }: { state: DayStat
           <button aria-pressed={tab === "alimentos"} onClick={() => setTab("alimentos")}>Meus alimentos</button>
         </div>
         {tab === "perfil"
-          ? <ProfileForm profile={state.profile} weight={state.summary.weightKg} onSaved={() => { onChanged("Perfil salvo"); onClose(); }} />
+          ? <><div className="stack" role="group" aria-label="Tema"><strong>Tema</strong><div className="chips">
+            {THEMES.map(([t, label]) => <button key={t} aria-pressed={theme === t} onClick={() => { saveTheme(t); setTheme(t); }}>{label}</button>)}
+          </div></div>
+          <ProfileForm profile={state.profile} weight={state.summary.weightKg} onSaved={() => { onChanged("Perfil salvo"); onClose(); }} /></>
           : <>
             <button onClick={() => setFood("novo")}>+ Novo alimento</button>
             <ul className="list">{state.foods.map((f) => (
