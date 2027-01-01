@@ -3,6 +3,8 @@
 do $$
 declare senha text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
 begin
+  -- Dá erro em 5 s em vez de esperar sem fim por outra consulta presa.
+  perform set_config('lock_timeout', '5s', true);
   execute format('alter role calorias_app with login password %L', senha);
   perform set_config('calorias.senha', senha, false);
 end $$;
