@@ -17,13 +17,13 @@ import VoiceSheet from "./VoiceSheet";
 type Loaded = DayState | { today: string; profile: null };
 type Toast = { message: string; batch?: string };
 
-function Meter({ label, value, goal, unit }: { label: string; value: number; goal: number; unit: string }) {
+function Meter({ label, value, goal, unit, color }: { color?: string; label: string; value: number; goal: number; unit: string }) {
   const over = value > goal;
   return (
     <div>
       <div className="row between"><span>{label}</span><span>{int(value)} / {int(goal)} {unit}</span></div>
       <div className="track" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={goal} aria-valuenow={Math.min(value, goal)}>
-        <div style={{ width: `${Math.min(100, (value / goal) * 100)}%` }} />
+        <div style={{ width: `${Math.min(100, (value / goal) * 100)}%`, background: color }} />
       </div>
       <small>{over ? `▲ ${int(value - goal)} ${unit} acima` : `faltam ${int(goal - value)} ${unit}`}</small>
     </div>
@@ -93,28 +93,28 @@ export default function App({ startListening }: { startListening: boolean }) {
       </header>
       {error && <p className="error" role="alert">{error}</p>}
 
-      <section className="card stack">
+      <section className="card stack main-card">
         <div><div className="hero">{int(Math.abs(left))}<span> kcal {left >= 0 ? "restantes" : "acima da meta"}</span></div></div>
         <Meter label="Calorias" value={s.eaten.kcal} goal={p.goal_kcal} unit="kcal" />
         <div className="three">
-          <Meter label="Prot." value={s.eaten.protein} goal={p.goal_protein} unit="g" />
-          <Meter label="Carb." value={s.eaten.carbs} goal={p.goal_carbs} unit="g" />
-          <Meter label="Gord." value={s.eaten.fat} goal={p.goal_fat} unit="g" />
+          <Meter color="#ffb9ad" label="Prot." value={s.eaten.protein} goal={p.goal_protein} unit="g" />
+          <Meter color="#ffd76e" label="Carb." value={s.eaten.carbs} goal={p.goal_carbs} unit="g" />
+          <Meter color="#8ee6bd" label="Gord." value={s.eaten.fat} goal={p.goal_fat} unit="g" />
         </div>
       </section>
 
       <DayMeals entries={state.entries} onOpen={setEditing} />
 
-      <Meals key={shown} state={state} onSave={(t: Template, items: ItemRef[]) => post({ kind: "refeicao", slot: t.slot, items }, `${SLOT_LABEL[t.slot]} registrado`)} />
-
       <section className="tiles">
-        <div className="card tile"><button className="line" onClick={() => setQuick("agua")}><small>Água</small><strong>{liters(s.waterMl)}</strong><small>meta {liters(p.goal_water_ml)}</small></button>
+        <div className="card tile water"><button className="line" onClick={() => setQuick("agua")}><small><span aria-hidden="true">💧</span> Água</small><strong>{liters(s.waterMl)}</strong><small>meta {liters(p.goal_water_ml)}</small></button>
           <button onClick={() => post({ kind: "agua", ml: 250 }, "+250 ml de água")}>+250 ml</button></div>
-        <button className="card tile" onClick={() => setQuick("treino")}><small>Treino</small><strong>{int(s.workoutKcal)} kcal</strong><small>{s.workoutMissingKcal ? "há treino sem kcal" : "toque para registrar"}</small></button>
-        <button className="card tile" onClick={() => setQuick("sono")}><small>Sono</small><strong>{s.sleepHours == null ? "—" : hours(s.sleepHours)}</strong><small>noite anterior</small></button>
-        <button className="card tile" onClick={() => setQuick("peso")}><small>Peso</small><strong>{s.weightKg == null ? "—" : `${dec(s.weightKg)} kg`}</strong>
+        <button className="card tile workout" onClick={() => setQuick("treino")}><small><span aria-hidden="true">🏋️</span> Treino</small><strong>{int(s.workoutKcal)} kcal</strong><small>{s.workoutMissingKcal ? "há treino sem kcal" : "toque para registrar"}</small></button>
+        <button className="card tile sleep" onClick={() => setQuick("sono")}><small><span aria-hidden="true">😴</span> Sono</small><strong>{s.sleepHours == null ? "—" : hours(s.sleepHours)}</strong><small>noite anterior</small></button>
+        <button className="card tile weight" onClick={() => setQuick("peso")}><small><span aria-hidden="true">⚖️</span> Peso</small><strong>{s.weightKg == null ? "—" : `${dec(s.weightKg)} kg`}</strong>
           <small>{[s.weightIsToday ? "medido no dia" : "último registro", s.bodyFatPct != null ? `${dec(s.bodyFatPct)}% gordura` : ""].filter(Boolean).join(" · ")}</small></button>
       </section>
+
+      <Meals key={shown} state={state} onSave={(t: Template, items: ItemRef[]) => post({ kind: "refeicao", slot: t.slot, items }, `${SLOT_LABEL[t.slot]} registrado`)} />
 
       <Body body={state.body} />
 
