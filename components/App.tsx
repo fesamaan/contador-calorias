@@ -5,6 +5,7 @@ import type { DayState, Entry, ItemRef, Template } from "@/lib/types";
 import { SLOT_LABEL } from "@/lib/types";
 import { api, dec, hours, int, liters } from "./api";
 import Body from "./Body";
+import ConfirmDelete from "./ConfirmDelete";
 import { describe } from "./describe";
 import MealEditor from "./MealEditor";
 import Meals from "./Meals";
@@ -43,6 +44,7 @@ export default function App({ startListening }: { startListening: boolean }) {
   const [settings, setSettings] = useState(false);
   const [quick, setQuick] = useState<QuickKind | null>(null);
   const [editing, setEditing] = useState<Extract<Entry, { kind: "refeicao" }> | null>(null);
+  const [deleting, setDeleting] = useState<Entry | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
   // null acompanha o dia de hoje, inclusive depois da meia-noite com o app aberto.
   const [day, setDay] = useState<string | null>(null);
@@ -132,7 +134,7 @@ export default function App({ startListening }: { startListening: boolean }) {
             const body = <><div className="row between"><strong>{d.title}</strong><span>{d.value}</span></div>{d.detail && <small>{d.detail}</small>}</>;
             return <li key={e.id} className="row">
               {e.kind === "refeicao" ? <button className="line grow" onClick={() => setEditing(e)}>{body}</button> : <div className="grow">{body}</div>}
-              {e.kind !== "refeicao" && <button className="ghost" aria-label={`Apagar ${d.title}`} onClick={() => act(async () => { await api(`/api/registros/${e.id}`, "DELETE"); saved("Registro apagado"); })}>✕</button>}
+              {e.kind !== "refeicao" && <button className="ghost" aria-label={`Apagar ${d.title}`} onClick={() => setDeleting(e)}>✕</button>}
             </li>;
           })}
         </ul>
@@ -146,7 +148,8 @@ export default function App({ startListening }: { startListening: boolean }) {
       {voice && <VoiceSheet today={today} onClose={closeVoice} onChanged={load} />}
       {settings && <Settings state={state} onClose={() => setSettings(false)} onChanged={saved} />}
       {quick && <QuickForm kind={quick} day={shown} onClose={() => setQuick(null)} onSaved={(b, m) => { setQuick(null); saved(m, b); }} />}
-      {editing && <MealEditor entry={editing} foods={state.foods} onClose={() => setEditing(null)} onSaved={(m) => { setEditing(null); saved(m); }} />}
+      {editing && <MealEditor entry={editing} foods={state.foods} onClose={() => setEditing(null)} onDelete={() => setDeleting(editing)} onSaved={(m) => { setEditing(null); saved(m); }} />}
+      {deleting && <ConfirmDelete entry={deleting} onClose={() => setDeleting(null)} onDeleted={(m) => { setDeleting(null); setEditing(null); saved(m); }} />}
     </main>
   );
 }

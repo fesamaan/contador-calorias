@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
   ];
   return {
     name: "Contador de calorias", short_name: "Calorias", lang: "pt-BR", start_url: "/", display: "standalone",
-    background_color: "#f9f9f9", theme_color: "#f9f9f9", icons,
+    background_color: "#e6eaef", theme_color: "#e6eaef", icons,
     shortcuts: [{ name: "Falar registro", short_name: "Falar", url: "/?falar=1", icons: [icons[0]] }],
   };
 }

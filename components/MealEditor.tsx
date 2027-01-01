@@ -7,8 +7,8 @@ import Sheet from "./Sheet";
 
 const STEP = { g: 10, ml: 50, un: 1 } as const;
 
-export default function MealEditor({ entry, foods, onClose, onSaved }: {
-  entry: Extract<Entry, { kind: "refeicao" }>; foods: Food[]; onClose: () => void; onSaved: (message: string) => void;
+export default function MealEditor({ entry, foods, onClose, onDelete, onSaved }: {
+  entry: Extract<Entry, { kind: "refeicao" }>; foods: Food[]; onClose: () => void; onDelete: () => void; onSaved: (message: string) => void;
 }) {
   const [items, setItems] = useState<MealItem[]>(entry.data.items);
   const [slot, setSlot] = useState<Slot>(entry.data.slot);
@@ -18,7 +18,7 @@ export default function MealEditor({ entry, foods, onClose, onSaved }: {
   const run = (fn: () => Promise<unknown>, message: string) => async () => {
     try { await fn(); onSaved(message); } catch (e) { setError((e as Error).message); }
   };
-  const save = () => items.length ? api(`/api/registros/${entry.id}`, "PUT", { slot, items }) : api(`/api/registros/${entry.id}`, "DELETE");
+  const save = () => api(`/api/registros/${entry.id}`, "PUT", { slot, items });
 
   return (
     <Sheet title="Ajustar refeição" onClose={onClose}>
@@ -47,8 +47,8 @@ export default function MealEditor({ entry, foods, onClose, onSaved }: {
       <p><strong>{int(total.kcal)} kcal</strong> · P {dec(total.protein)} g · C {dec(total.carbs)} g · G {dec(total.fat)} g</p>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="row">
-        <button onClick={run(() => api(`/api/registros/${entry.id}`, "DELETE"), "Refeição apagada")}>Apagar</button>
-        <button className="primary grow" onClick={run(save, items.length ? "Refeição atualizada" : "Refeição apagada")}>Salvar</button>
+        <button onClick={onDelete}>Apagar</button>
+        <button className="primary grow" onClick={items.length ? run(save, "Refeição atualizada") : onDelete}>Salvar</button>
       </div>
       {slot !== "extra" && items.length > 0 && items.every((x) => x.food_id) && (
         <button onClick={run(async () => {
