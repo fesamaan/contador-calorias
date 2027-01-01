@@ -80,7 +80,7 @@ export async function interpret(input: {
   let res;
   try {
     res = await client.messages.parse({
-      model: process.env.CLAUDE_MODEL || "claude-opus-5-6",
+      model: process.env.CLAUDE_MODEL || "claude-haiku-5-5",
       max_tokens: 8000,
       system: buildPrompt(input.foods, input.templates),
       output_config: { effort: "low", format: zodOutputFormat(Interpretation) },
