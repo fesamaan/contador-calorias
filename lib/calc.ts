@@ -147,3 +147,19 @@ export function groupMeals(entries: Entry[]) {
     return { slot, items, total: sumMacros(items.map((x) => x.item)) };
   }).filter((g) => g.slot !== "extra" || g.items.length);
 }
+
+/**
+ * Meta de calorias do dia: vale de 80% a 105% da meta. Abaixo disso, o mais provável é faltar registro.
+ * O dia de hoje ainda está aberto e fica sem resultado, assim como dia sem refeição.
+ */
+export function goalResult(day: string, today: string, kcal: number | undefined, goal: number): "ok" | "acima" | "abaixo" | null {
+  if (day >= today || kcal == null) return null;
+  return kcal > goal * 1.05 ? "acima" : kcal < goal * 0.8 ? "abaixo" : "ok";
+}
+
+/** Dias do mês em semanas de domingo a sábado; null completa o começo. */
+export function monthGrid(month: string): (string | null)[] {
+  const [y, m] = month.split("-").map(Number);
+  const blanks = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return [...Array<null>(blanks).fill(null), ...Array.from({ length: days }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`)];
+}

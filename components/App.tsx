@@ -4,7 +4,9 @@ import { addDays } from "@/lib/dates";
 import type { DayState, Entry, ItemRef, Template } from "@/lib/types";
 import { SLOT_LABEL } from "@/lib/types";
 import { api, dec, hours, int, liters } from "./api";
+import Avatar from "./Avatar";
 import Body from "./Body";
+import Calendar from "./Calendar";
 import ConfirmDelete from "./ConfirmDelete";
 import DayMeals from "./DayMeals";
 import { describe } from "./describe";
@@ -39,6 +41,7 @@ export default function App({ startListening }: { startListening: boolean }) {
   const [error, setError] = useState("");
   const [voice, setVoice] = useState(startListening);
   const [settings, setSettings] = useState(false);
+  const [calendar, setCalendar] = useState(false);
   const [quick, setQuick] = useState<QuickKind | null>(null);
   const [editing, setEditing] = useState<Extract<Entry, { kind: "refeicao" }> | null>(null);
   const [deleting, setDeleting] = useState<Entry | null>(null);
@@ -86,11 +89,15 @@ export default function App({ startListening }: { startListening: boolean }) {
   return (
     <main>
       <header className="row between top">
+        <div className="row who"><Avatar name={p.name} onError={(message) => setToast({ message })} /><strong>{p.name}</strong></div>
+        <button className="ghost" onClick={() => setSettings(true)}>Ajustes</button>
+      </header>
+      <div className="row between">
         <div className="row"><button className="ghost" aria-label="Dia anterior" onClick={() => go(-1)}>‹</button>
           <h1>{dayLabel(shown, today)}</h1>
           <button className="ghost" aria-label="Próximo dia" disabled={shown >= today} onClick={() => go(1)}>›</button></div>
-        <button className="ghost" onClick={() => setSettings(true)}>Ajustes</button>
-      </header>
+        <button onClick={() => setCalendar(true)}><span aria-hidden="true">📅</span> Calendário</button>
+      </div>
       {error && <p className="error" role="alert">{error}</p>}
 
       <section className="card stack main-card">
@@ -145,6 +152,7 @@ export default function App({ startListening }: { startListening: boolean }) {
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm6-3a6 6 0 0 1-12 0M12 18v3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>Falar</button>
 
       {voice && <VoiceSheet today={today} onClose={closeVoice} onChanged={load} />}
+      {calendar && <Calendar today={today} shown={shown} goal={p.goal_kcal} onClose={() => setCalendar(false)} onPick={(d) => { setDay(d >= today ? null : d); setCalendar(false); }} />}
       {settings && <Settings state={state} onClose={() => setSettings(false)} onChanged={saved} />}
       {quick && <QuickForm kind={quick} day={shown} onClose={() => setQuick(null)} onSaved={(b, m) => { setQuick(null); saved(m, b); }} />}
       {editing && <MealEditor entry={editing} foods={state.foods} onClose={() => setEditing(null)} onDelete={() => setDeleting(editing)} onSaved={(m) => { setEditing(null); saved(m); }} />}

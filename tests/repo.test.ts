@@ -58,3 +58,9 @@ it("medidas do corpo: média da janela e último valor de cada uma", async () =>
   const { body } = await repo.getDay(q, p, "2026-05-21", "2026-05-25");
   expect(body).toMatchObject({ weight: { value: 80, days: 1 }, fat: { value: 24 }, leanKg: 60.8, latest: { visceral: { value: 9, day: "2026-05-20" } } });
 });
+
+it("calorias por dia do mês, sem vazar para os meses vizinhos", async () => {
+  const meal = (day: string, kcal: number) => ({ kind: "refeicao" as const, day, data: { slot: "cafe" as const, items: [{ food_id: null, name: "x", amount: 1, unit: "un" as const, kcal, protein: 0, carbs: 0, fat: 0, estimated: true }] } });
+  await repo.addEntries(q, p.id, [meal("2026-07-31", 9), meal("2026-08-01", 100.4), meal("2026-08-01", 200), meal("2026-08-31", 50), meal("2026-09-01", 9), { kind: "agua", day: "2026-08-02", data: { ml: 200, mode: "soma" } }], null);
+  expect(await repo.monthKcal(q, p.id, "2026-08")).toEqual([{ day: "2026-08-01", kcal: 300 }, { day: "2026-08-31", kcal: 50 }]);
+});

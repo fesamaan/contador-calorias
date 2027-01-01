@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageOn, applyOptions, average7, bodyTrend, groupMeals, bmr, itemFromFood, scaleItem, suggestGoals, summarize, sumMacros, workoutKcal } from "@/lib/calc";
+import { ageOn, applyOptions, average7, bodyTrend, goalResult, groupMeals, monthGrid, bmr, itemFromFood, scaleItem, suggestGoals, summarize, sumMacros, workoutKcal } from "@/lib/calc";
 import { addDays, today } from "@/lib/dates";
 import { FOODS, TEMPLATES } from "@/lib/seed";
 import type { Entry, Profile } from "@/lib/types";
@@ -99,4 +99,17 @@ describe("refeições do dia", () => {
     expect(g[3].items[0].records).toBe(1);
   });
   it("mostra Extra só quando há algo", () => expect(groupMeals([meal("extra", itemFromFood(egg, 1))])).toHaveLength(5));
+});
+
+describe("calendário", () => {
+  const r = (kcal: number | undefined, day = "2026-03-09") => goalResult(day, "2026-03-10", kcal, 1000);
+  it("verde de 80% a 105% da meta; hoje e dia vazio ficam sem cor", () => {
+    expect([799, 800, 1050, 1051].map((k) => r(k))).toEqual(["abaixo", "ok", "ok", "acima"]);
+    expect([r(undefined), r(1000, "2026-03-10"), r(1000, "2026-03-11")]).toEqual([null, null, null]);
+  });
+  it("monta o mês começando no domingo", () => {
+    const g = monthGrid("2028-02"); // 1º de fevereiro de 2028 é terça
+    expect(g.slice(0, 3)).toEqual([null, null, "2028-02-01"]);
+    expect(g.at(-1)).toBe("2028-02-29");
+  });
 });

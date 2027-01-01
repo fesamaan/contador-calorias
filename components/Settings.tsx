@@ -4,6 +4,7 @@ import { suggestGoals } from "@/lib/calc";
 import type { DayState, Food, Profile } from "@/lib/types";
 import { readTheme, saveTheme, THEMES } from "@/lib/theme";
 import { api, dec, parseNum } from "./api";
+import { removePhoto, usePhoto } from "./Avatar";
 import Sheet from "./Sheet";
 
 const Num = ({ label, name, value, required = true }: { label: string; name: string; value?: number | null; required?: boolean }) =>
@@ -88,6 +89,7 @@ export default function Settings({ state, onClose, onChanged }: { state: DayStat
   const [tab, setTab] = useState<"perfil" | "alimentos">("perfil");
   const [food, setFood] = useState<Food | "novo" | null>(null);
   const [theme, setTheme] = useState(readTheme);
+  const photo = usePhoto();
   return (
     <Sheet title={food ? (food === "novo" ? "Novo alimento" : "Editar alimento") : "Ajustes"} onClose={food ? () => setFood(null) : onClose}>
       {food ? <FoodForm food={food === "novo" ? null : food} onSaved={() => { setFood(null); onChanged("Alimento salvo"); }} /> : <>
@@ -99,6 +101,7 @@ export default function Settings({ state, onClose, onChanged }: { state: DayStat
           ? <><div className="stack" role="group" aria-label="Tema"><strong>Tema</strong><div className="chips">
             {THEMES.map(([t, label]) => <button key={t} aria-pressed={theme === t} onClick={() => { saveTheme(t); setTheme(t); }}>{label}</button>)}
           </div></div>
+          {photo && <button onClick={removePhoto}>Remover foto de perfil</button>}
           <ProfileForm profile={state.profile} weight={state.summary.weightKg} onSaved={() => { onChanged("Perfil salvo"); onClose(); }} /></>
           : <>
             <button onClick={() => setFood("novo")}>+ Novo alimento</button>

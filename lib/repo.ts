@@ -110,3 +110,12 @@ export async function getDay(q: Query, profile: Profile, day: string, today: str
     body: bodyTrend(day, recent, Object.fromEntries(latest.map((m) => [m.measure, { value: m.value, day: m.day }]))),
   };
 }
+
+/** Calorias de cada dia do mês ("2026-03") que tem alguma refeição. */
+export const monthKcal = (q: Query, profileId: string, month: string) =>
+  q<{ day: string; kcal: number }>(
+    `select day::text as day, round(sum((i->>'kcal')::double precision))::int as kcal
+     from entries, jsonb_array_elements(data->'items') i
+     where profile_id=$1::text::uuid and kind='refeicao'
+       and day >= $2::text::date and day < $2::text::date + interval '1 month'
+     group by entries.day order by entries.day`, [profileId, `${month}-01`]);
